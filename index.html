@@ -53,6 +53,8 @@ a.pill{text-decoration:none;display:inline-block;margin-top:12px}
 #er{color:#d93025;font-size:13px;margin:0}
 .ev input:disabled{opacity:.75;-webkit-text-fill-color:var(--tx)}
 .aviso{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--sel);border-left:6px solid var(--ac);margin:8px 12px 0;padding:8px 10px;border-radius:6px;font-size:14px}
+.lista{max-height:40vh;overflow:auto;display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.lista .pill{white-space:normal;text-align:left}
 .sw{margin-top:10px;padding-top:6px;border-top:1px solid var(--bd)}
 .swr{display:flex;gap:14px;flex-wrap:wrap}.swr label{margin:6px 0}
 .sw i{display:inline-block;width:10px;height:10px;border-radius:50%}
@@ -98,7 +100,7 @@ const hoy=(()=>{const k=key(Date.now());return k.startsWith("2027")?k:"2027-01-0
 const EDIT=["ivives66@gmail.com","avives68@gmail.com","vivesprat@gmail.com"];
 const ME={"ivives66@gmail.com":0,"avives68@gmail.com":1,"vivesprat@gmail.com":2};
 const EMAILS=Object.keys(ME).sort((a,b)=>ME[a]-ME[b]);
-let tmpY=-1,tmpE="",swMsg="",me=-1,ro=false,N={},who=-1,vista="mes",anc=Date.parse(hoy+"T00:00:00Z"),sel=hoy,db=null,tm={},pend={},dirty=false;
+let SOL=[],acep=null,eleg="",acepMsg="",tmpY=-1,tmpE="",swMsg="",me=-1,ro=false,N={},who=-1,vista="mes",anc=Date.parse(hoy+"T00:00:00Z"),sel=hoy,db=null,tm={},pend={},dirty=false;
 try{const w=localStorage.getItem("cuadW");if(w!==null)who=+w;}catch(e){}
 function asg(t){
   const w=Math.floor((t-B)/(7*DAY)),wd=dow(t);
@@ -116,7 +118,7 @@ function rango(){
 function cell(t,dim){
   const[p,h]=asg(t),k=key(t),no=N[k]||{},sw=no.p!==undefined,cc=(no.c||sw)?(P[sw?no.sa:no.a]?P[sw?no.sa:no.a][1]:"#70757a"):"";
   return`<div class="c${dim?" dm":""}${k===sel?" sl":""}${no.k?" ci":""}${no.c||sw?" cb":""}" data-k="${k}"${no.c||sw?` style="--cc:${cc}"`:""}><span class="n${k===hoy?" td":""}">${new Date(t).getUTCDate()}</span>`+
-    (HOL[k]?`<span class="ch ho">${HOL[k]}</span>`:"")+(no.k?`<span class="ch cc">🏥 ${esc(no.t||"Cita")}</span>`:"")+(no.c?`<span class="ch cc" style="background:${cc}">🔄 ${esc(no.c)}</span>`:"")+(sw?`<span class="ch cc" style="background:${cc}">🔁 ${pf(no.w)}</span>`:"")+
+    (HOL[k]?`<span class="ch ho">${HOL[k]}</span>`:"")+(no.k?`<span class="ch cc">🏥 ${esc(no.t||"Cita")}</span>`:"")+(no.c?`<span class="ch cc" style="background:${cc}">🔄 ${esc(no.c)}</span>`:"")+(sw?`<span class="ch cc" style="background:${cc}">🔁 ${pf(no.w)}</span>`:"")+(SOL.some(x=>x.dia===k&&x.estado==="pendiente")?`<span class="ch cc" style="background:#80868b">⏳ Solicitud</span>`:"")+
     (who<0||who===p?`<span class="ch" style="background:${P[p][1]}">${P[p][0]}<small> ${h}h</small></span>`:"")+`</div>`;
 }
 function grid(){
@@ -126,8 +128,12 @@ function grid(){
 }
 function detail(){
   const t=Date.parse(sel+"T00:00:00Z"),[p,h,wd,hi,hf]=asg(t),no=N[sel]||{},d=new Date(t);
-  const sw=no.p!==undefined,Y=sw?p:tmpY,otro=sw?(N[no.w]||{}).p:undefined;
-  const swui=`<div class="sw"><div class="fe" style="font-style:normal">🔁 Intercambio de día</div><div class="swr">`+[0,1,2].map(i=>`<label><input type="checkbox" data-sw="${i}"${Y===i?" checked":""}${(ro||(sw?Y!==i:i===p))?" disabled":""}><i style="background:${P[i][1]}"></i>${P[i][0]}</label>`).join("")+`</div><label>Fecha: <input type="date" id="swd" min="2027-01-01" max="2027-12-31" value="${sw?no.w:tmpE}"${ro||sw?" disabled":""}></label>`+(sw?`<div class="fe" style="font-style:normal;font-size:13px;color:${P[no.sa]?P[no.sa][1]:"inherit"}">Ahora lo hace ${P[p][0]}; ${P[otro]?P[otro][0]:"el otro"} hará el ${fecha(no.w)}. Desmarca la casilla para deshacerlo.</div>`:"")+(swMsg?`<div class="fe" style="color:#d93025;font-size:13px;font-style:normal">${swMsg}</div>`:"")+`</div>`;
+  const sw=no.p!==undefined,otro=sw?(N[no.w]||{}).p:undefined,pen=SOL.find(x=>x.dia===sel&&x.estado==="pendiente");
+  const msg=swMsg?`<div class="fe" style="color:#d93025;font-size:13px;font-style:normal">${swMsg}</div>`:"";
+  let swui="";
+  if(sw){swui=`<div class="sw"><div class="fe" style="font-style:normal">🔁 Día cambiado</div><div class="fe" style="font-style:normal;font-size:13px;color:${P[no.sa]?P[no.sa][1]:"inherit"}">Ahora lo hace ${P[p][0]}; ${P[otro]?P[otro][0]:"el otro"} hará el ${fecha(no.w)}.</div>`+(ro?"":`<button class="pill" data-des="${sel}">Deshacer el cambio</button>`)+msg+`</div>`;}
+  else if(pen){swui=`<div class="sw"><div class="fe" style="font-style:normal">🔁 Solicitud de cambio</div><div class="fe" style="font-style:normal;font-size:13px">Enviada a ${P[pen.a][0]}, pendiente de respuesta. Quien la acepte elegirá el día que se da a cambio.</div>`+(ro||pen.de!==me?"":`<button class="pill" data-can="${pen.id}">Cancelar solicitud</button>`)+msg+`</div>`;}
+  else if(!ro&&me>=0&&p===me){swui=`<div class="sw"><div class="fe" style="font-style:normal">🔁 Cambiar este día</div><div class="fe" style="font-style:normal;font-size:13px">Pide el cambio a otra persona. Quien lo acepte elegirá el día que te da a cambio.</div><div class="swr">`+[0,1,2].filter(i=>i!==me).map(i=>`<button class="pill" data-ped="${i}"><i style="background:${P[i][1]}"></i>${P[i][0]}</button>`).join("")+`</div>`+msg+`</div>`;}
   $("dt").innerHTML=`<div class="dh">${DN[wd]} ${d.getUTCDate()} de ${MN[d.getUTCMonth()]}</div><div class="ev" style="border-left-color:${P[p][1]}"><div class="et">${P[p][0]} (${h}h)</div><div class="fe" style="font-style:normal">🕒 ${hi}–${hf}</div>`+
     (HOL[sel]?`<div class="fe">📅 ${HOL[sel]}</div>`:"")+(ro?`<div class="fe">👁 Solo lectura: puedes consultar este día, pero no modificarlo.</div>`:"")+
     `<label>🔄 Camb:<input type="text" data-k="${sel}" data-f="c" value="${esc(no.c||"")}"${ro?" disabled":""}></label>`+(no.c&&P[no.a]?`<div class="fe" style="font-style:normal;font-size:13px;color:${P[no.a][1]}">anotado por ${P[no.a][0]}</div>`:"")+
@@ -148,7 +154,27 @@ function paso(dir){
   else{const d=new Date(anc);ir(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+dir,1));}
 }
 let AV=[];
-function pintaAv(){$("av").innerHTML=AV.map(a=>`<div class="aviso"><span>🔔 ${esc(a.texto)}</span><button class="pill" data-av="${a.id}">Entendido</button></div>`).join("");}
+const tdate=k=>Date.parse(k+"T00:00:00Z");
+const holder=k=>asg(tdate(k))[0];
+const libre=k=>(N[k]||{}).p===undefined;
+const desc=k=>{const t=tdate(k),[,,wd,hi,hf]=asg(t),d=new Date(t);return DN[wd].toLowerCase()+" "+d.getUTCDate()+" de "+MN[d.getUTCMonth()]+" ("+hi+"–"+hf+")";};
+function opciones(S){
+  const hD=asg(tdate(S.dia))[1],t0=Math.max(tdate(key(Date.now())),Date.UTC(2027,0,1)),out=[];
+  for(let t=t0;t<=Date.UTC(2027,11,31)&&out.length<80;t+=DAY){const k=key(t);if(k===S.dia||!libre(k)||holder(k)!==me)continue;out.push({k,txt:desc(k),mis:asg(t)[1]===hD});}
+  return out.sort((a,b)=>(b.mis-a.mis)||(a.k<b.k?-1:1));
+}
+function pintaAv(){
+  let h=AV.map(a=>`<div class="aviso"><span>🔔 ${esc(a.texto)}</span><button class="pill" data-av="${a.id}">Entendido</button></div>`).join("");
+  SOL.filter(x=>x.estado==="pendiente"&&x.a===me&&x.id!==acep).forEach(x=>{
+    h+=`<div class="aviso"><span>🔁 ${P[x.de][0]} te pide cambiar su día: ${desc(x.dia)}</span><span><button class="pill on" data-acp="${x.id}">Aceptar</button> <button class="pill" data-rec="${x.id}">Rechazar</button></span></div>`;});
+  const S=SOL.find(x=>x.id===acep&&x.estado==="pendiente");
+  if(S){const ops=opciones(S);
+    h+=`<div class="aviso" style="display:block"><b>🔁 Aceptar el cambio de ${P[S.de][0]}</b><div style="margin-top:4px">${P[S.de][0]} te da el ${desc(S.dia)}. Elige el día tuyo que le das a cambio:</div><div class="lista">`+
+      (ops.length?ops.map(o=>`<button class="pill${eleg===o.k?" on":""}" data-el="${o.k}">${o.txt}${o.mis?" · mismas horas":""}</button>`).join(""):`<span>No tienes días libres para cambiar.</span>`)+`</div>`+
+      (eleg?`<div style="margin:6px 0">Tú harás el ${desc(S.dia)} y ${P[S.de][0]} hará el ${desc(eleg)}.</div><button class="pill on" data-ok="1">Confirmar</button> `:"")+
+      (acepMsg?`<div style="color:#d93025;font-size:13px;margin-top:4px">${acepMsg}</div>`:"")+`<button class="pill" data-no="1">Cancelar</button></div>`;}
+  $("av").innerHTML=h;
+}
 function avisar(tipo,D,E,X,Y){
   const nuevo=tipo==="cambio";
   const lin=(k,p)=>{const t=Date.parse(k+"T00:00:00Z"),[,,wd,hi,hf]=asg(t),d=new Date(t);return{fecha:k,dia:DN[wd].toLowerCase()+" "+d.getUTCDate()+" de "+MN[d.getUTCMonth()],horario:hi+"–"+hf,quien:P[p][0]};};
@@ -157,17 +183,34 @@ function avisar(tipo,D,E,X,Y){
   const txt=(nuevo?"Intercambio: ":"Intercambio cancelado: ")+pl.lineas.map(l=>l.dia+" ("+l.horario+") lo hace "+l.quien).join("; ")+". Anotado por "+pl.autor+".";
   [X,Y].forEach(i=>{if(i!==me&&EMAILS[i])addDoc(collection(fs,"avisos"),{paraEmail:EMAILS[i],texto:txt,ts:Date.now(),leido:false}).catch(()=>{});});
 }
-function aplicar(){
-  if(tmpY<0||!tmpE)return;
-  const D=sel,E=tmpE;
-  if(!E.startsWith("2027")||E===D){swMsg="Elige otra fecha de 2027.";return;}
-  if((N[D]||{}).p!==undefined||(N[E]||{}).p!==undefined){swMsg="Alguno de esos días ya tiene un intercambio. Deshazlo antes.";return;}
-  const X=asg(Date.parse(D+"T00:00:00Z"))[0],hE=asg(Date.parse(E+"T00:00:00Z"))[0];
-  if(hE!==tmpY){swMsg="El "+fecha(E)+" lo hace "+P[hE][0]+", no "+P[tmpY][0]+".";return;}
-  N[D]=Object.assign({},N[D],{p:tmpY,w:E,sa:me});N[E]=Object.assign({},N[E],{p:X,w:D,sa:me});
+function correo(para,asunto,cuerpo){
+  if(AVISOS_URL)fetch(AVISOS_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({token:AVISOS_TOKEN,accion:"mensaje",para:para.map(i=>P[i][0]),asunto:asunto,cuerpo:cuerpo})}).catch(()=>{});
+}
+function aviso(i,txt){if(EMAILS[i])addDoc(collection(fs,"avisos"),{paraEmail:EMAILS[i],texto:txt,ts:Date.now(),leido:false}).catch(()=>{});}
+async function pedir(B){
+  const D=sel;
+  if(ro||me<0||holder(D)!==me||!libre(D)){swMsg="Solo puedes pedir el cambio de un día tuyo que no esté ya cambiado.";return;}
+  if(SOL.some(x=>x.dia===D&&x.estado==="pendiente")){swMsg="Ya hay una solicitud pendiente para este día.";return;}
+  try{await setDoc(doc(fs,"solicitudes","s_"+D),{de:me,a:B,dia:D,estado:"pendiente",ts:Date.now()});}catch(e){swMsg="No se pudo enviar la solicitud.";return;}
+  correo([B],"Cuadrante: solicitud de cambio",P[me][0]+" te pide cambiar su día: "+desc(D)+".\n\nEntra en la aplicación y elige el día que le das a cambio, o recházalo.");
+  swMsg="";
+}
+async function rechazar(id){
+  const S=SOL.find(x=>x.id===id);if(!S)return;
+  try{await updateDoc(doc(fs,"solicitudes",id),{estado:"rechazada"});}catch(e){return;}
+  const t=P[me][0]+" ha rechazado tu solicitud de cambio del "+desc(S.dia)+".";
+  aviso(S.de,t);correo([S.de],"Cuadrante: solicitud rechazada",t);
+}
+async function confirmar(){
+  const S=SOL.find(x=>x.id===acep&&x.estado==="pendiente");if(!S||!eleg)return;
+  const D=S.dia,E=eleg,A=S.de,Bp=me;
+  if(holder(D)!==A||!libre(D)){acepMsg="Ese día ya no está disponible.";return;}
+  if(holder(E)!==Bp||!libre(E)){acepMsg="Ese día tuyo ya no está disponible.";return;}
+  N[D]=Object.assign({},N[D],{p:Bp,w:E,sa:me});N[E]=Object.assign({},N[E],{p:A,w:D,sa:me});
   pend[D]=pend[E]=Date.now();guarda(D,true);guarda(E,true);
-  avisar("cambio",D,E,X,tmpY);
-  tmpY=-1;tmpE="";swMsg="";
+  avisar("cambio",D,E,A,Bp);
+  try{await updateDoc(doc(fs,"solicitudes",S.id),{estado:"aceptada",dia2:E});}catch(e){}
+  acep=null;eleg="";acepMsg="";
 }
 function deshacer(D){
   const E=(N[D]||{}).w;
@@ -213,6 +256,14 @@ document.addEventListener("click",e=>{
   if(c){sel=c.dataset.k;tmpY=-1;tmpE="";swMsg="";grid();detail();return;}
   const b=e.target.closest("button");if(!b)return;
   if(b.id==="ex")exportar();else if(b.id==="pv")paso(-1);else if(b.id==="nx")paso(1);else if(b.id==="hy")ir(Date.parse(hoy+"T00:00:00Z"));
+  else if(b.dataset.ped!==undefined){pedir(+b.dataset.ped).then(()=>detail());}
+  else if(b.dataset.can){updateDoc(doc(fs,"solicitudes",b.dataset.can),{estado:"cancelada"}).catch(()=>{});}
+  else if(b.dataset.des){deshacer(b.dataset.des);render();}
+  else if(b.dataset.acp){acep=b.dataset.acp;eleg="";acepMsg="";pintaAv();}
+  else if(b.dataset.rec){rechazar(b.dataset.rec);}
+  else if(b.dataset.el){eleg=b.dataset.el;acepMsg="";pintaAv();}
+  else if(b.dataset.ok){confirmar().then(()=>{render();pintaAv();});}
+  else if(b.dataset.no){acep=null;eleg="";acepMsg="";pintaAv();}
   else if(b.dataset.av){updateDoc(doc(fs,"avisos",b.dataset.av),{leido:true}).catch(()=>{});}
   else if(b.dataset.v){vista=b.dataset.v;render();}
   else if(b.dataset.w!==undefined){who=+b.dataset.w;try{localStorage.setItem("cuadW",who);}catch(x){}render();}
@@ -227,14 +278,6 @@ document.addEventListener("input",e=>{
   guarda(t.dataset.k,t.type==="checkbox");
   if(t.type==="checkbox")render();else grid();
 });
-document.addEventListener("change",e=>{
-  const t=e.target;if(ro)return;
-  if(t.dataset.sw!==undefined){
-    if((N[sel]||{}).p!==undefined)deshacer(sel);
-    else{tmpY=t.checked?+t.dataset.sw:-1;swMsg="";aplicar();}
-    render();
-  }else if(t.id==="swd"){tmpE=t.value;swMsg="";aplicar();render();}
-});
 let x0=null;
 $("gr").addEventListener("touchstart",e=>{x0=e.touches[0].clientX;},{passive:true});
 $("gr").addEventListener("touchend",e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>70)paso(dx<0?1:-1);});
@@ -246,6 +289,10 @@ onAuthStateChanged(auth,u=>{
   if(!u){db=null;lg.hidden=false;$("so").hidden=true;$("st").textContent="";return;}
   lg.hidden=true;$("so").hidden=false;db=fs;ro=!EDIT.includes((u.email||"").toLowerCase());me=ME[(u.email||"").toLowerCase()]??-1;$("exp").value=String(me>=0?me:(who>=0?who:0));render();
   $("st").textContent=ro?"Sesión de "+u.email+". Modo solo lectura: puedes consultar el cuadrante, pero no modificarlo.":"Sesión de "+u.email+". Los cambios y citas se comparten con los tres en tiempo real.";
+  if(!ro)onSnapshot(collection(fs,"solicitudes"),q=>{
+    SOL=q.docs.map(d=>Object.assign({id:d.id},d.data()));pintaAv();grid();
+    const a=document.activeElement;if(!(a&&a.tagName==="INPUT"&&a.type==="text"))detail();
+  },()=>{});
   onSnapshot(query(collection(fs,"avisos"),where("paraEmail","==",(u.email||"").toLowerCase())),q=>{
     AV=q.docs.map(d=>Object.assign({id:d.id},d.data())).filter(a=>!a.leido).sort((a,b)=>a.ts-b.ts);pintaAv();
   },()=>{});
