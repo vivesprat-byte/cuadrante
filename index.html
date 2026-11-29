@@ -75,7 +75,9 @@ a.pill{text-decoration:none;display:inline-block;margin-top:12px}
 .ev input.dtl{display:block;width:100%;margin-top:10px}
 .exc{padding:14px 16px;margin:14px 14px 12px}
 #so{width:100%;height:44px;font:inherit;font-size:15px;color:var(--tx);cursor:pointer}
-.bt{font-weight:600;font-size:15px}
+.bt{font-weight:700;font-size:17px;line-height:1.3}
+.pedrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.pedb{height:44px;border:0;border-radius:10px;font:inherit;font-size:16px;font-weight:600;cursor:pointer}
 .cbox .swrow:first-child,.cbox .sws{min-height:34px;margin:0}
 .ext{font-size:16px;font-weight:600}
 .exp2{font-size:13px;color:var(--mu);margin:4px 0 12px}
@@ -160,7 +162,7 @@ function detail(){
   let swui="";
   if(sw){swui=`<div class="cbox"><div class="swrow"><span style="color:${P[no.sa]?P[no.sa][1]:"inherit"}">🔁 Ahora lo hace ${P[p][0]}; ${P[otro]?P[otro][0]:"el otro"} hará el ${fecha(no.w)}.</span>`+(ro?"":`<button class="pill" data-des="${sel}">Deshacer el cambio</button>`)+`</div>`+msg+`</div>`;}
   else if(pen){swui=`<div class="cbox"><div class="swrow"><span>🔁 Cambio pedido a ${P[pen.a][0]}, pendiente de respuesta.</span>`+(ro||pen.de!==me?"":`<button class="pill" data-can="${pen.id}">Cancelar solicitud</button>`)+`</div>`+msg+`</div>`;}
-  else if(!ro&&me>=0&&p===me){swui=`<div class="cbox"><div class="swrow"><span class="bt">Pedir cambio de turno a:</span>`+[0,1,2].filter(i=>i!==me).map(i=>`<button class="pill" data-ped="${i}"><i style="background:${P[i][1]}"></i>${P[i][0]}</button>`).join("")+`</div>`+msg+`</div>`;}
+  else if(!ro&&me>=0&&p===me){swui=`<div class="cbox"><div class="bt">Pedir cambio de turno a:</div><div class="pedrow">`+[0,1,2].filter(i=>i!==me).map(i=>`<button class="pedb" style="background:${P[i][1]};color:${EXT[i]}" data-ped="${i}">${P[i][0]}</button>`).join("")+`</div>`+msg+`</div>`;}
   const orden=[p,...[0,1,2].filter(i=>i!==p)];
   const cita=`<div class="cbox"><label class="sws"><input type="checkbox" data-k="${sel}" data-f="k"${no.k?" checked":""}${ro?" disabled":""}><span class="tg"></span><span class="bt">Tiene cita este día</span></label>`+
     (no.k?`<div class="swrow" style="margin-top:10px"><span>¿Quién acompaña?</span>`+orden.map(i=>`<button class="pill${no.ac===i?" on":""}" data-ac="${i}"${ro?" disabled":""}>${P[i][0]}</button>`).join("")+`</div><input type="text" class="dtl" data-k="${sel}" data-f="t" value="${esc(no.t||"")}" placeholder="Detalle (opcional)"${ro?" disabled":""}>`:"")+`</div>`;
