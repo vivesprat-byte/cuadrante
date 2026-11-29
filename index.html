@@ -39,7 +39,8 @@ h1{flex:1;font-size:21px;font-weight:500;margin:0 0 0 6px}
 main{max-width:640px;margin:0 auto}
 #dt{padding:14px 14px 4px}
 .dh{font-size:16px;font-weight:500;margin-bottom:8px}
-.ev{border-left:6px solid;border-radius:12px;background:var(--bg);box-shadow:0 1px 8px rgba(0,0,0,.18);padding:14px 16px}
+.ev,.exc,#so{border:1px solid var(--bd);border-left:6px solid;border-radius:12px;background:var(--bg);box-shadow:0 1px 8px rgba(0,0,0,.18)}
+.ev{padding:14px 16px}
 .et{font-weight:600;font-size:16px}
 .fe{font-style:italic;margin:4px 0}
 .ev label{display:flex;gap:8px;align-items:center;margin:10px 0 2px}
@@ -72,7 +73,10 @@ a.pill{text-decoration:none;display:inline-block;margin-top:12px}
 .tg::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}
 .sws input:checked+.tg{background:var(--ac)}.sws input:checked+.tg::after{left:21px}
 .ev input.dtl{display:block;width:100%;margin-top:10px}
-.exc{background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:14px 16px;margin:14px 14px 12px}
+.exc{padding:14px 16px;margin:14px 14px 12px}
+#so{width:100%;height:44px;font:inherit;font-size:15px;color:var(--tx);cursor:pointer}
+.bt{font-weight:600;font-size:15px}
+.cbox .swrow:first-child,.cbox .sws{min-height:34px;margin:0}
 .ext{font-size:16px;font-weight:600}
 .exp2{font-size:13px;color:var(--mu);margin:4px 0 12px}
 .exg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
@@ -154,11 +158,11 @@ function detail(){
   const sw=no.p!==undefined,otro=sw?(N[no.w]||{}).p:undefined,pen=SOL.find(x=>x.dia===sel&&x.estado==="pendiente");
   const msg=swMsg?`<div class="fe" style="color:#d93025;font-size:13px;font-style:normal">${swMsg}</div>`:"";
   let swui="";
-  if(sw){swui=`<div class="swrow"><span style="color:${P[no.sa]?P[no.sa][1]:"inherit"}">🔁 Ahora lo hace ${P[p][0]}; ${P[otro]?P[otro][0]:"el otro"} hará el ${fecha(no.w)}.</span>`+(ro?"":`<button class="pill" data-des="${sel}">Deshacer el cambio</button>`)+`</div>`+msg;}
-  else if(pen){swui=`<div class="swrow"><span>🔁 Cambio pedido a ${P[pen.a][0]}, pendiente de respuesta.</span>`+(ro||pen.de!==me?"":`<button class="pill" data-can="${pen.id}">Cancelar solicitud</button>`)+`</div>`+msg;}
-  else if(!ro&&me>=0&&p===me){swui=`<div class="swrow"><span>Pedir cambio de turno a:</span>`+[0,1,2].filter(i=>i!==me).map(i=>`<button class="pill" data-ped="${i}"><i style="background:${P[i][1]}"></i>${P[i][0]}</button>`).join("")+`</div>`+msg;}
+  if(sw){swui=`<div class="cbox"><div class="swrow"><span style="color:${P[no.sa]?P[no.sa][1]:"inherit"}">🔁 Ahora lo hace ${P[p][0]}; ${P[otro]?P[otro][0]:"el otro"} hará el ${fecha(no.w)}.</span>`+(ro?"":`<button class="pill" data-des="${sel}">Deshacer el cambio</button>`)+`</div>`+msg+`</div>`;}
+  else if(pen){swui=`<div class="cbox"><div class="swrow"><span>🔁 Cambio pedido a ${P[pen.a][0]}, pendiente de respuesta.</span>`+(ro||pen.de!==me?"":`<button class="pill" data-can="${pen.id}">Cancelar solicitud</button>`)+`</div>`+msg+`</div>`;}
+  else if(!ro&&me>=0&&p===me){swui=`<div class="cbox"><div class="swrow"><span class="bt">Pedir cambio de turno a:</span>`+[0,1,2].filter(i=>i!==me).map(i=>`<button class="pill" data-ped="${i}"><i style="background:${P[i][1]}"></i>${P[i][0]}</button>`).join("")+`</div>`+msg+`</div>`;}
   const orden=[p,...[0,1,2].filter(i=>i!==p)];
-  const cita=`<div class="cbox"><label class="sws"><input type="checkbox" data-k="${sel}" data-f="k"${no.k?" checked":""}${ro?" disabled":""}><span class="tg"></span>Tiene cita este día</label>`+
+  const cita=`<div class="cbox"><label class="sws"><input type="checkbox" data-k="${sel}" data-f="k"${no.k?" checked":""}${ro?" disabled":""}><span class="tg"></span><span class="bt">Tiene cita este día</span></label>`+
     (no.k?`<div class="swrow" style="margin-top:10px"><span>¿Quién acompaña?</span>`+orden.map(i=>`<button class="pill${no.ac===i?" on":""}" data-ac="${i}"${ro?" disabled":""}>${P[i][0]}</button>`).join("")+`</div><input type="text" class="dtl" data-k="${sel}" data-f="t" value="${esc(no.t||"")}" placeholder="Detalle (opcional)"${ro?" disabled":""}>`:"")+`</div>`;
   $("dt").innerHTML=`<div class="dh">${DN[wd]} ${d.getUTCDate()} de ${MN[d.getUTCMonth()]}</div><div class="ev" style="border-left-color:${P[p][1]}"><div class="evt"><div><span class="nm">${P[p][0]}</span><span class="bd2">${h}h</span><div class="hh">${hi} – ${hf} 🕒</div></div><a class="pill" data-g="${sel}" target="_blank" rel="noopener" href="${esc(gcal(sel))}">📅 + Google Calendar</a></div>`+
     (HOL[sel]?`<div class="fe">📅 ${HOL[sel]}</div>`:"")+(ro?`<div class="fe">👁 Solo lectura: puedes consultar este día, pero no modificarlo.</div>`:"")+(sel<"2027-01-01"?`<div class="fe" style="font-size:13px;font-style:normal;color:var(--mu)">ℹ️ Antes de 2027 el reparto es una proyección y no incluye festivos.</div>`:"")+
@@ -245,11 +249,11 @@ function deshacer(D){
   tmpY=-1;tmpE="";swMsg="";
 }
 const EXT=["#fff","#1d1d1b","#fff"];
-function colEx(){const b=$("ex");if(!b||!b.style)return;const i=+exPer;b.style.background=P[i][1];b.style.color=EXT[i];}
+function colEx(){const b=$("ex"),c=$("exc"),i=+exPer;if(b&&b.style){b.style.background=P[i][1];b.style.color=EXT[i];}if(c&&c.style)c.style.borderLeftColor=P[i][1];}
 function pintaEx(){
   const MES=MN.map((m,i)=>`<option value="${i}"${exMes===String(i)?" selected":""}>${m[0].toUpperCase()+m.slice(1)}</option>`).join("")+`<option value="all"${exMes==="all"?" selected":""}>Todo 2027</option>`;
   const PER=P.map((q,i)=>`<option value="${i}"${exPer===String(i)?" selected":""}>${q[0]}</option>`).join("");
-  $("exs").innerHTML=`<div class="exc"><div class="ext">📥 Descargar calendario</div><p class="exp2">Elige el mes y de quién es el calendario.</p><div class="exg"><div><label>Mes</label><select class="ctl" id="exm" data-ex="m">${MES}</select></div><div><label>Calendario</label><select class="ctl" id="exp" data-ex="p">${PER}</select></div></div><button class="ctl exb" id="ex">⬇ Exportar a Google Calendar</button><p class="exh">Archivo .ics para importar en calendar.google.com (Configuración › Importar y exportar).</p></div>`;
+  $("exs").innerHTML=`<div class="exc" id="exc"><div class="ext">📥 Descargar calendario</div><p class="exp2">Elige el mes y de quién es el calendario.</p><div class="exg"><div><label>Mes</label><select class="ctl" id="exm" data-ex="m">${MES}</select></div><div><label>Calendario</label><select class="ctl" id="exp" data-ex="p">${PER}</select></div></div><button class="ctl exb" id="ex">⬇ Exportar a Google Calendar</button><p class="exh">Archivo .ics para importar en calendar.google.com (Configuración › Importar y exportar).</p></div>`;
   colEx();
 }
 function gcal(k){
@@ -322,7 +326,7 @@ exMes=String(new Date(anc).getUTCMonth());render();pintaEx();
 const lg=$("lg");
 onAuthStateChanged(auth,u=>{
   if(!u){db=null;lg.hidden=false;$("so").hidden=true;$("st").textContent="";return;}
-  lg.hidden=true;$("so").hidden=false;db=fs;ro=!EDIT.includes((u.email||"").toLowerCase());me=ME[(u.email||"").toLowerCase()]??-1;exPer=String(me>=0?me:(who>=0?who:0));render();pintaEx();
+  lg.hidden=true;$("so").hidden=false;db=fs;ro=!EDIT.includes((u.email||"").toLowerCase());me=ME[(u.email||"").toLowerCase()]??-1;exPer=String(me>=0?me:(who>=0?who:0));render();pintaEx();$("so").style.borderLeftColor=me>=0?P[me][1]:"var(--bd)";
   $("st").textContent=ro?"Sesión de "+u.email+". Modo solo lectura: puedes consultar el cuadrante, pero no modificarlo.":"Sesión de "+u.email+". Los cambios y citas se comparten con los tres en tiempo real.";
   if(!ro)onSnapshot(collection(fs,"solicitudes"),q=>{
     SOL=q.docs.map(d=>Object.assign({id:d.id},d.data()));pintaAv();grid();
