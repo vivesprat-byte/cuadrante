@@ -72,6 +72,9 @@ a.pill{text-decoration:none;display:inline-block;margin-top:12px}
 .tg::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}
 .sws input:checked+.tg{background:var(--ac)}.sws input:checked+.tg::after{left:21px}
 .ev input.dtl{display:block;width:100%;margin-top:10px}
+.exrow{margin-top:12px}
+.exrow .pill{font-size:14px;padding:7px 12px}
+.exh{font-size:12px;color:var(--mu);margin-top:2px}
 </style>
 </head>
 <body>
@@ -86,7 +89,7 @@ a.pill{text-decoration:none;display:inline-block;margin-top:12px}
 <div class="wk"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
 <div id="gr"></div>
 <div id="dt"></div>
-<div style="padding:14px 14px 0"><select class="pill" id="exm"><option value="0">Enero</option><option value="1">Febrero</option><option value="2">Marzo</option><option value="3">Abril</option><option value="4">Mayo</option><option value="5">Junio</option><option value="6">Julio</option><option value="7">Agosto</option><option value="8">Septiembre</option><option value="9">Octubre</option><option value="10">Noviembre</option><option value="11">Diciembre</option><option value="all">Todo 2027</option></select> <select class="pill" id="exp"><option value="0">Isa</option><option value="1">Alberto</option><option value="2">Carlos</option></select> <button class="pill" id="ex">⬇ Exportar a Google Calendar</button><button class="pill" id="so" hidden style="margin-left:8px">Cerrar sesión</button><p class="nt" style="padding:6px 0 0">Elige el mes y el calendario (Isa, Alberto o Carlos) y descarga un archivo .ics. Crea antes un calendario nuevo en Google Calendar e impórtalo en calendar.google.com (Configuración > Importar y exportar), o ábrelo desde el móvil.</p></div>
+<div style="padding:14px 14px 0"><button class="pill" id="so" hidden>Cerrar sesión</button></div>
 <p class="nt" id="st">Conectando…</p>
 </main>
 <script type="module">
@@ -109,11 +112,12 @@ const dow=t=>(new Date(t).getUTCDay()+6)%7;
 const pf=w=>+w.slice(8)+" "+MN[+w.slice(5,7)-1].slice(0,3);
 const fecha=w=>+w.slice(8)+" de "+MN[+w.slice(5,7)-1];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const hoy=(()=>{const k=key(Date.now());return k.startsWith("2027")?k:"2027-01-01";})();
+const calcHoy=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
+let hoy=calcHoy();
 const EDIT=["ivives66@gmail.com","avives68@gmail.com","vivesprat@gmail.com"];
 const ME={"ivives66@gmail.com":0,"avives68@gmail.com":1,"vivesprat@gmail.com":2};
 const EMAILS=Object.keys(ME).sort((a,b)=>ME[a]-ME[b]);
-let SOL=[],acep=null,eleg="",acepMsg="",tmpY=-1,tmpE="",swMsg="",me=-1,ro=false,N={},who=-1,vista="mes",anc=Date.parse(hoy+"T00:00:00Z"),sel=hoy,db=null,tm={},pend={},dirty=false;
+let exMes="0",exPer="0",SOL=[],acep=null,eleg="",acepMsg="",tmpY=-1,tmpE="",swMsg="",me=-1,ro=false,N={},who=-1,vista="mes",anc=Date.parse(hoy+"T00:00:00Z"),sel=hoy,db=null,tm={},pend={},dirty=false;
 try{const w=localStorage.getItem("cuadW");if(w!==null)who=+w;}catch(e){}
 function asg(t){
   const w=Math.floor((t-B)/(7*DAY)),wd=dow(t);
@@ -147,11 +151,13 @@ function detail(){
   if(sw){swui=`<div class="swrow"><span style="color:${P[no.sa]?P[no.sa][1]:"inherit"}">🔁 Ahora lo hace ${P[p][0]}; ${P[otro]?P[otro][0]:"el otro"} hará el ${fecha(no.w)}.</span>`+(ro?"":`<button class="pill" data-des="${sel}">Deshacer el cambio</button>`)+`</div>`+msg;}
   else if(pen){swui=`<div class="swrow"><span>🔁 Cambio pedido a ${P[pen.a][0]}, pendiente de respuesta.</span>`+(ro||pen.de!==me?"":`<button class="pill" data-can="${pen.id}">Cancelar solicitud</button>`)+`</div>`+msg;}
   else if(!ro&&me>=0&&p===me){swui=`<div class="swrow"><span>Pedir cambio de turno a:</span>`+[0,1,2].filter(i=>i!==me).map(i=>`<button class="pill" data-ped="${i}"><i style="background:${P[i][1]}"></i>${P[i][0]}</button>`).join("")+`</div>`+msg;}
+  const MES=MN.map((m,i)=>`<option value="${i}"${exMes===String(i)?" selected":""}>${m[0].toUpperCase()+m.slice(1)}</option>`).join("")+`<option value="all"${exMes==="all"?" selected":""}>Todo 2027</option>`;
+  const PER=P.map((q,i)=>`<option value="${i}"${exPer===String(i)?" selected":""}>${q[0]}</option>`).join("");
   const orden=[p,...[0,1,2].filter(i=>i!==p)];
   const cita=`<div class="cbox"><label class="sws"><input type="checkbox" data-k="${sel}" data-f="k"${no.k?" checked":""}${ro?" disabled":""}><span class="tg"></span>Tiene cita este día</label>`+
     (no.k?`<div class="swrow" style="margin-top:10px"><span>¿Quién acompaña?</span>`+orden.map(i=>`<button class="pill${no.ac===i?" on":""}" data-ac="${i}"${ro?" disabled":""}>${P[i][0]}</button>`).join("")+`</div><input type="text" class="dtl" data-k="${sel}" data-f="t" value="${esc(no.t||"")}" placeholder="Detalle (opcional)"${ro?" disabled":""}>`:"")+`</div>`;
-  $("dt").innerHTML=`<div class="dh">${DN[wd]} ${d.getUTCDate()} de ${MN[d.getUTCMonth()]}</div><div class="ev" style="border-left-color:${P[p][1]}"><div class="evt"><div><span class="nm">${P[p][0]}</span><span class="bd2">${h}h</span><div class="hh">${hi} – ${hf} 🕒</div></div><a class="pill" data-g="${sel}" target="_blank" rel="noopener" href="${esc(gcal(sel))}">📅 + Google Calendar</a></div>`+
-    (HOL[sel]?`<div class="fe">📅 ${HOL[sel]}</div>`:"")+(ro?`<div class="fe">👁 Solo lectura: puedes consultar este día, pero no modificarlo.</div>`:"")+
+  $("dt").innerHTML=`<div class="dh">${DN[wd]} ${d.getUTCDate()} de ${MN[d.getUTCMonth()]}</div><div class="ev" style="border-left-color:${P[p][1]}"><div class="evt"><div><span class="nm">${P[p][0]}</span><span class="bd2">${h}h</span><div class="hh">${hi} – ${hf} 🕒</div></div><a class="pill" data-g="${sel}" target="_blank" rel="noopener" href="${esc(gcal(sel))}">📅 + Google Calendar</a></div><div class="swrow exrow"><select class="pill" id="exm" data-ex="m">${MES}</select><select class="pill" id="exp" data-ex="p">${PER}</select><button class="pill" id="ex">⬇ Exportar a Google Calendar</button></div><div class="exh">Mes y persona del archivo .ics. Impórtalo en calendar.google.com (Configuración › Importar y exportar).</div>`+
+    (HOL[sel]?`<div class="fe">📅 ${HOL[sel]}</div>`:"")+(ro?`<div class="fe">👁 Solo lectura: puedes consultar este día, pero no modificarlo.</div>`:"")+(sel<"2027-01-01"?`<div class="fe" style="font-size:13px;font-style:normal;color:var(--mu)">ℹ️ Antes de 2027 el reparto es una proyección y no incluye festivos.</div>`:"")+
     `<hr class="hr">`+swui+cita+
     (no.c?`<label>🔄 Nota anterior:<input type="text" data-k="${sel}" data-f="c" value="${esc(no.c)}"${ro?" disabled":""}></label>`+(P[no.a]?`<div class="fe" style="font-style:normal;font-size:13px;color:${P[no.a][1]}">anotado por ${P[no.a][0]}</div>`:""):"")+`</div>`;
 }
@@ -162,7 +168,7 @@ function head(){
   $("who").innerHTML=[[-1,"Todos","var(--mu)"],...P.map((p,i)=>[i,p[0],p[1]])].map(([k,t,c])=>`<button class="pill${who===k?" on":""}" data-w="${k}"><i style="background:${c}"></i>${t}</button>`).join("");
 }
 function render(){head();grid();detail();}
-function ir(t){anc=t;sel=key(t);tmpY=-1;tmpE="";swMsg="";render();$("exm").value=String(new Date(anc).getUTCMonth());}
+function ir(t){anc=t;sel=key(t);tmpY=-1;tmpE="";swMsg="";exMes=String(new Date(anc).getUTCMonth());render();}
 function paso(dir){
   if(vista==="week")ir(anc+7*DAY*dir);
   else if(vista==="fort")ir(rango()[0]+14*DAY*dir);
@@ -174,7 +180,7 @@ const holder=k=>asg(tdate(k))[0];
 const libre=k=>(N[k]||{}).p===undefined;
 const desc=k=>{const t=tdate(k),[,,wd,hi,hf]=asg(t),d=new Date(t);return DN[wd].toLowerCase()+" "+d.getUTCDate()+" de "+MN[d.getUTCMonth()]+" ("+hi+"–"+hf+")";};
 function opciones(S){
-  const hD=asg(tdate(S.dia))[1],t0=Math.max(tdate(key(Date.now())),Date.UTC(2027,0,1)),out=[];
+  const hD=asg(tdate(S.dia))[1],t0=Math.max(tdate(hoy),Date.UTC(2027,0,1)),out=[];
   for(let t=t0;t<=Date.UTC(2027,11,31)&&out.length<80;t+=DAY){const k=key(t);if(k===S.dia||!libre(k)||holder(k)!==me)continue;out.push({k,txt:desc(k),mis:asg(t)[1]===hD});}
   return out.sort((a,b)=>(b.mis-a.mis)||(a.k<b.k?-1:1));
 }
@@ -244,7 +250,7 @@ function ie(x){return String(x).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replac
 function fold(l){let o=[];while(l.length>70){o.push(l.slice(0,70));l=" "+l.slice(70);}o.push(l);return o.join("\r\n");}
 async function exportar(){
   const f=x=>key(x).replace(/-/g,""),ts=new Date().toISOString().replace(/[-:]|\.\d{3}/g,"");
-  const pp=+$("exp").value,mv=$("exm").value,m0=mv==="all"?0:+mv,ini=Date.UTC(2027,m0,1),fin=mv==="all"?Date.UTC(2027,11,31):Date.UTC(2027,m0+1,0);
+  const pp=+exPer,mv=exMes,m0=mv==="all"?0:+mv,ini=Date.UTC(2027,m0,1),fin=mv==="all"?Date.UTC(2027,11,31):Date.UTC(2027,m0+1,0);
   const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Cuadrante 2027//ES","CALSCALE:GREGORIAN","X-WR-CALNAME:Cuadrante 2027"+(pp>=0?" - "+P[pp][0]:""),"X-WR-TIMEZONE:Europe/Madrid","BEGIN:VTIMEZONE","TZID:Europe/Madrid","BEGIN:STANDARD","DTSTART:19701025T030000","TZOFFSETFROM:+0200","TZOFFSETTO:+0100","RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU","END:STANDARD","BEGIN:DAYLIGHT","DTSTART:19700329T020000","TZOFFSETFROM:+0100","TZOFFSETTO:+0200","RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU","END:DAYLIGHT","END:VTIMEZONE"];
   for(let t=ini;t<=fin;t+=DAY){
     const[p,h,,hi,hf]=asg(t);if(pp>=0&&pp!==p)continue;
@@ -294,16 +300,17 @@ document.addEventListener("input",e=>{
   guarda(t.dataset.k,t.type==="checkbox");
   if(t.type==="checkbox")render();else grid();
 });
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset.ex==="m")exMes=t.value;else if(t.dataset.ex==="p")exPer=t.value;});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){const n=calcHoy();if(n!==hoy){hoy=n;render();}}});
 let x0=null;
 $("gr").addEventListener("touchstart",e=>{x0=e.touches[0].clientX;},{passive:true});
 $("gr").addEventListener("touchend",e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>70)paso(dx<0?1:-1);});
 document.addEventListener("focusout",()=>{if(!dirty)return;setTimeout(()=>{const a=document.activeElement;if(!(a&&a.tagName==="INPUT")){dirty=false;render();}},1500);});
-render();
-$("exm").value=String(new Date(anc).getUTCMonth());
+exMes=String(new Date(anc).getUTCMonth());render();
 const lg=$("lg");
 onAuthStateChanged(auth,u=>{
   if(!u){db=null;lg.hidden=false;$("so").hidden=true;$("st").textContent="";return;}
-  lg.hidden=true;$("so").hidden=false;db=fs;ro=!EDIT.includes((u.email||"").toLowerCase());me=ME[(u.email||"").toLowerCase()]??-1;$("exp").value=String(me>=0?me:(who>=0?who:0));render();
+  lg.hidden=true;$("so").hidden=false;db=fs;ro=!EDIT.includes((u.email||"").toLowerCase());me=ME[(u.email||"").toLowerCase()]??-1;exPer=String(me>=0?me:(who>=0?who:0));render();
   $("st").textContent=ro?"Sesión de "+u.email+". Modo solo lectura: puedes consultar el cuadrante, pero no modificarlo.":"Sesión de "+u.email+". Los cambios y citas se comparten con los tres en tiempo real.";
   if(!ro)onSnapshot(collection(fs,"solicitudes"),q=>{
     SOL=q.docs.map(d=>Object.assign({id:d.id},d.data()));pintaAv();grid();
